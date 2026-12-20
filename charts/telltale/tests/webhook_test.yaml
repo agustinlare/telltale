@@ -1,0 +1,55 @@
+suite: validating webhook configuration
+templates:
+  - templates/validatingwebhookconfiguration.yaml
+release:
+  name: telltale
+  namespace: telltale
+values:
+  - ../ci/mail-values.yaml
+tests:
+  - it: never blocks deletions by default
+    asserts:
+      - equal: { path: "webhooks[0].failurePolicy", value: Ignore }
+      - equal: { path: "webhooks[1].failurePolicy", value: Ignore }
+      - equal: { path: "webhooks[0].sideEffects", value: NoneOnDryRun }
+      - equal: { path: "webhooks[0].timeoutSeconds", value: 5 }
+      - equal: { path: "webhooks[0].rules[0].operations", value: [DELETE] }
+
+  - it: watches namespaces and argo cd applications
+    asserts:
+      - equal: { path: "webhooks[0].rules[0].resources", value: [namespaces] }
+      - equal: { path: "webhooks[1].rules[0].apiGroups", value: [argoproj.io] }
+      - equal: { path: "webhooks[1].rules[0].apiVersions", value: [v1alpha1] }
+      - equal: { path: "webhooks[1].rules[0].resources", value: [applications] }
+      - equal: { path: "webhooks[0].clientConfig.service.name", value: telltale }
+
+  - it: excludes system namespaces in the selector
+    asserts:
+      - contains:
+          path: webhooks[0].namespaceSelector.matchExpressions[0].values
+          content: kube-system
+
+  - it: injects the CA with cert-manager by default
+    asserts:
+      - equal:
+          path: metadata.annotations["cert-manager.io/inject-ca-from"]
+          value: telltale/telltale
+      - notExists: { path: "webhooks[0].clientConfig.caBundle" }
+
+  - it: uses the OpenShift service CA in openshift mode
+    set: { tls.mode: openshift }
+    asserts:
+      - equal:
+          path: metadata.annotations["service.beta.openshift.io/inject-cabundle"]
+          value: "true"
+
+  - it: sets caBundle in manual mode
+    set: { tls.mode: manual, tls.existingSecret: my-tls, tls.caBundle: Q0EK }
+    asserts:
+      - equal: { path: "webhooks[0].clientConfig.caBundle", value: Q0EK }
+      - notExists: { path: "metadata.annotations" }
+
+  - it: can disable the applications webhook
+    set: { webhook.applications.enabled: false }
+    asserts:
+      - lengthEqual: { path: "webhooks", count: 1 }

@@ -1,0 +1,75 @@
+suite: deployment, secrets and validation
+templates:
+  - templates/deployment.yaml
+  - templates/secret.yaml
+  - templates/configmap.yaml
+  - templates/poddisruptionbudget.yaml
+release:
+  name: telltale
+  namespace: telltale
+values:
+  - ../ci/mail-values.yaml
+tests:
+  - it: runs hardened and without a service account token
+    template: templates/deployment.yaml
+    asserts:
+      - equal: { path: "spec.template.spec.automountServiceAccountToken", value: false }
+      - equal: { path: "spec.template.spec.securityContext.runAsNonRoot", value: true }
+      - notExists: { path: "spec.template.spec.securityContext.runAsUser" }
+      - equal: { path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
+      - equal: { path: "spec.template.spec.containers[0].readinessProbe.httpGet.scheme", value: HTTPS }
+      - equal: { path: "spec.template.spec.volumes[0].secret.secretName", value: telltale-tls }
+
+  - it: mounts no credentials secret for unauthenticated mail
+    template: templates/deployment.yaml
+    asserts:
+      - lengthEqual: { path: "spec.template.spec.containers[0].envFrom", count: 1 }
+
+  - it: creates a secret from inline webhook URL
+    template: templates/secret.yaml
+    set: { config.transport: teams, secrets.webhookUrl: "https://example.webhook.office.com/x" }
+    asserts:
+      - hasDocuments: { count: 1 }
+      - equal: { path: "stringData.WEBHOOK_URL", value: "https://example.webhook.office.com/x" }
+
+  - it: uses existingSecret and creates none
+    set: { config.transport: slack, secrets.existingSecret: my-creds }
+    asserts:
+      - hasDocuments: { count: 0 }
+        template: templates/secret.yaml
+      - equal:
+          path: spec.template.spec.containers[0].envFrom[1].secretRef.name
+          value: my-creds
+        template: templates/deployment.yaml
+
+  - it: renders recipients as a comma-separated list
+    template: templates/configmap.yaml
+    set: { config.smtp.to: [a@example.com, b@example.com] }
+    asserts:
+      - equal: { path: "data.EMAIL_TO", value: "a@example.com,b@example.com" }
+
+  - it: skips the PDB on a single replica
+    template: templates/poddisruptionbudget.yaml
+    set: { replicaCount: 1 }
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: pins the image by digest when given
+    template: templates/deployment.yaml
+    set: { image.digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+    asserts:
+      - matchRegex: { path: "spec.template.spec.containers[0].image", pattern: "@sha256:0+$" }
+
+  - it: fails without a webhook URL for chat transports
+    template: templates/deployment.yaml
+    set: { config.transport: discord }
+    asserts:
+      - failedTemplate:
+          errorMessage: config.transport=discord needs secrets.webhookUrl or secrets.existingSecret
+
+  - it: fails in manual TLS mode without a CA bundle
+    template: templates/deployment.yaml
+    set: { tls.mode: manual, tls.existingSecret: my-tls }
+    asserts:
+      - failedTemplate:
+          errorMessage: tls.mode=manual requires tls.existingSecret and tls.caBundle

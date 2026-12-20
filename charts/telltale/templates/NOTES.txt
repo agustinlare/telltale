@@ -1,0 +1,15 @@
+TellTale is installed. It never blocks deletions (failurePolicy={{ .Values.webhook.failurePolicy }}).
+
+Transport: {{ .Values.config.transport }}   TLS mode: {{ .Values.tls.mode }}
+
+Check it:
+  kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "telltale.fullname" . }}
+  kubectl get validatingwebhookconfiguration {{ include "telltale.fullname" . }} -o jsonpath='{.webhooks[0].clientConfig.caBundle}' | head -c 20; echo
+
+Try it (a dry-run is ignored on purpose):
+  kubectl create namespace telltale-smoke && kubectl delete namespace telltale-smoke
+  kubectl -n {{ .Release.Namespace }} logs -l app.kubernetes.io/instance={{ .Release.Name }} --tail=20
+{{- if eq .Values.webhook.failurePolicy "Fail" }}
+
+WARNING: failurePolicy=Fail blocks every watched deletion while TellTale is unavailable.
+{{- end }}

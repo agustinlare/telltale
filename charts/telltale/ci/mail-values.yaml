@@ -1,0 +1,5 @@
+config:
+  clusterName: ci
+  transport: mail
+  smtp:
+    to: ["ops@example.com"]

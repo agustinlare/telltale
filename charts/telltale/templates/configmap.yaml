@@ -1,0 +1,26 @@
+{{- include "telltale.validate" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "telltale.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "telltale.labels" . | nindent 4 }}
+data:
+  TRANSPORT_TYPE: {{ .Values.config.transport | quote }}
+  CLUSTER_NAME: {{ .Values.config.clusterName | quote }}
+  {{- if eq .Values.config.transport "mail" }}
+  SMTP_HOST: {{ .Values.config.smtp.host | quote }}
+  SMTP_PORT: {{ .Values.config.smtp.port | quote }}
+  EMAIL_FROM: {{ .Values.config.smtp.from | quote }}
+  EMAIL_TO: {{ join "," .Values.config.smtp.to | quote }}
+  {{- end }}
+  EXCLUDED_NAMESPACES: {{ join "," .Values.config.excludedNamespaces | quote }}
+  EXCLUDED_NAMESPACE_PREFIXES: {{ join "," .Values.config.excludedNamespacePrefixes | quote }}
+  DEDUP_WINDOW: {{ .Values.config.dedupWindow | quote }}
+  NOTIFY_TIMEOUT: {{ .Values.config.notifyTimeout | quote }}
+  QUEUE_SIZE: {{ .Values.config.queueSize | quote }}
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  LOG_FORMAT: {{ .Values.config.logFormat | quote }}
+  TLS_CERT_FILE: /certs/tls.crt
+  TLS_KEY_FILE: /certs/tls.key

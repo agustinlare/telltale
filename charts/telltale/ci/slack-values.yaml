@@ -1,0 +1,10 @@
+# Used by `make helm-lint` and CI to render a valid non-default configuration.
+config:
+  clusterName: ci
+  transport: slack
+secrets:
+  webhookUrl: https://hooks.slack.com/services/T000/B000/XXXX
+tls:
+  mode: openshift
+networkPolicy:
+  enabled: true

@@ -1,0 +1,40 @@
+{{- if eq .Values.tls.mode "certManager" }}
+{{- $fullname := include "telltale.fullname" . }}
+{{- if not .Values.tls.certManager.issuerRef }}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ $fullname }}-selfsigned
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "telltale.labels" . | nindent 4 }}
+spec:
+  selfSigned: {}
+---
+{{- end }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $fullname }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "telltale.labels" . | nindent 4 }}
+spec:
+  secretName: {{ include "telltale.tlsSecretName" . }}
+  duration: {{ .Values.tls.certManager.duration }}
+  renewBefore: {{ .Values.tls.certManager.renewBefore }}
+  dnsNames:
+    - {{ $fullname }}.{{ .Release.Namespace }}.svc
+    - {{ $fullname }}.{{ .Release.Namespace }}.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    {{- if .Values.tls.certManager.issuerRef }}
+    {{- toYaml .Values.tls.certManager.issuerRef | nindent 4 }}
+    {{- else }}
+    name: {{ $fullname }}-selfsigned
+    kind: Issuer
+    {{- end }}
+{{- end }}

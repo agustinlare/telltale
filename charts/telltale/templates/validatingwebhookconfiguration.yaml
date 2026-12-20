@@ -1,0 +1,48 @@
+{{- $fullname := include "telltale.fullname" . -}}
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: {{ $fullname }}
+  labels:
+    {{- include "telltale.labels" . | nindent 4 }}
+  {{- if eq .Values.tls.mode "certManager" }}
+  annotations:
+    cert-manager.io/inject-ca-from: {{ .Release.Namespace }}/{{ $fullname }}
+  {{- else if eq .Values.tls.mode "openshift" }}
+  annotations:
+    service.beta.openshift.io/inject-cabundle: "true"
+  {{- end }}
+webhooks:
+  {{- if .Values.webhook.namespaces.enabled }}
+  - name: namespaces.telltale.{{ .Release.Namespace }}.svc
+    {{- include "telltale.webhookCommon" . | nindent 4 }}
+    rules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["DELETE"]
+        resources: ["namespaces"]
+        scope: Cluster
+    {{- with .Values.config.excludedNamespaces }}
+    # For Namespace objects the selector matches the namespace's own labels.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            {{- toYaml . | nindent 12 }}
+    {{- end }}
+  {{- end }}
+  {{- if .Values.webhook.applications.enabled }}
+  - name: applications.telltale.{{ .Release.Namespace }}.svc
+    {{- include "telltale.webhookCommon" . | nindent 4 }}
+    rules:
+      - apiGroups: [{{ .Values.webhook.applications.apiGroup | quote }}]
+        apiVersions: [{{ .Values.webhook.applications.apiVersion | quote }}]
+        operations: ["DELETE"]
+        resources: ["applications"]
+        scope: Namespaced
+    {{- with .Values.webhook.applications.namespaceSelector }}
+    namespaceSelector:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+  {{- end }}

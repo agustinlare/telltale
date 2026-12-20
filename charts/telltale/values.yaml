@@ -1,0 +1,134 @@
+# -- Container image. tag defaults to the chart appVersion; digest, when set, wins over tag.
+image:
+  repository: ghcr.io/agustinlare/telltale
+  tag: ""
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# -- Two replicas keep notifications flowing during node drains and rollouts.
+replicaCount: 2
+
+config:
+  # -- Name shown in every notification.
+  clusterName: ""
+  # -- One of: mail, slack, discord, teams, webhook (generic JSON).
+  transport: mail
+  smtp:
+    host: smtp.example.com
+    port: 25
+    from: telltale@example.com
+    # -- Recipients (required when transport=mail).
+    to: []
+  # -- Namespaces whose deletion never notifies. Also rendered into the webhook
+  # namespaceSelector so the API server does not even call TellTale for them.
+  excludedNamespaces:
+    - kube-system
+    - kube-public
+    - kube-node-lease
+    - default
+    - openshift
+  # -- Namespace name prefixes that never notify (enforced in code; selectors cannot match prefixes).
+  excludedNamespacePrefixes:
+    - openshift-
+  # -- Suppress repeated notifications for the same object within this window ("0s" disables).
+  dedupWindow: 60s
+  # -- Per-notification delivery timeout.
+  notifyTimeout: 10s
+  # -- Pending notifications buffered per pod; extra events are dropped and counted in metrics.
+  queueSize: 100
+  logLevel: info
+  # -- json or text
+  logFormat: json
+
+# Credentials. Prefer existingSecret so nothing sensitive lives in values files.
+secrets:
+  # -- Pre-created Secret with any of the keys WEBHOOK_URL, SMTP_USER, SMTP_PASSWORD.
+  existingSecret: ""
+  # -- Slack/Discord/Teams/generic webhook URL (it is a credential). Ignored if existingSecret is set.
+  webhookUrl: ""
+  smtpUser: ""
+  smtpPassword: ""
+
+webhook:
+  # -- Keep Ignore: with Fail, a TellTale outage would block every namespace/application deletion.
+  failurePolicy: Ignore
+  # -- Seconds the API server waits before giving up (1-30). Low on purpose.
+  timeoutSeconds: 5
+  namespaces:
+    enabled: true
+  applications:
+    enabled: true
+    # -- Argo CD Application CRD coordinates.
+    apiGroup: argoproj.io
+    apiVersion: v1alpha1
+    # -- Restrict which namespaces' Applications are watched (e.g. only argocd / openshift-gitops).
+    namespaceSelector: {}
+
+tls:
+  # -- certManager (recommended), openshift (service CA operator) or manual (bring your own).
+  mode: certManager
+  certManager:
+    # -- Use an existing Issuer/ClusterIssuer. Empty creates a namespaced self-signed Issuer.
+    issuerRef: {}
+    #  name: my-ca-issuer
+    #  kind: ClusterIssuer
+    duration: 8760h
+    renewBefore: 720h
+  # -- manual mode: kubernetes.io/tls Secret with tls.crt/tls.key (see hack/generate-certs.sh).
+  existingSecret: ""
+  # -- manual mode: base64-encoded PEM CA that signed the serving certificate.
+  caBundle: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+service:
+  port: 443
+
+podAnnotations: {}
+podLabels: {}
+
+# Compatible with OpenShift restricted-v2: no fixed runAsUser/fsGroup, so the SCC assigns them.
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 64Mi
+
+priorityClassName: ""
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+
+podDisruptionBudget:
+  # -- Rendered only when replicaCount > 1 (a PDB on a single replica blocks node drains).
+  enabled: true
+  minAvailable: 1
+
+networkPolicy:
+  enabled: false
+  # -- Peers allowed to reach port 8443. Empty allows any source (the API server's address
+  # varies per distribution). On OpenShift, allow host-network traffic with:
+  #   - namespaceSelector:
+  #       matchLabels:
+  #         policy-group.network.openshift.io/host-network: ""
+  ingressFrom: []

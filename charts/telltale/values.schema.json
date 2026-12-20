@@ -1,0 +1,127 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["image", "config", "secrets", "webhook", "tls"],
+  "properties": {
+    "image": {
+      "type": "object",
+      "required": ["repository"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string" },
+        "digest": { "type": "string", "pattern": "^(sha256:[a-f0-9]{64})?$" },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "imagePullSecrets": { "type": "array" },
+    "nameOverride": { "type": "string" },
+    "fullnameOverride": { "type": "string" },
+    "replicaCount": { "type": "integer", "minimum": 1 },
+    "config": {
+      "type": "object",
+      "required": ["transport"],
+      "properties": {
+        "clusterName": { "type": "string" },
+        "transport": { "enum": ["mail", "slack", "discord", "teams", "webhook"] },
+        "smtp": {
+          "type": "object",
+          "properties": {
+            "host": { "type": "string", "minLength": 1 },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "from": { "type": "string", "minLength": 3 },
+            "to": { "type": "array", "items": { "type": "string", "minLength": 3 } }
+          }
+        },
+        "excludedNamespaces": { "type": "array", "items": { "type": "string" } },
+        "excludedNamespacePrefixes": { "type": "array", "items": { "type": "string" } },
+        "dedupWindow": { "type": "string", "pattern": "^[0-9]+(ms|s|m|h)$" },
+        "notifyTimeout": { "type": "string", "pattern": "^[0-9]*[1-9][0-9]*(ms|s|m)$" },
+        "queueSize": { "type": "integer", "minimum": 1 },
+        "logLevel": { "enum": ["debug", "info", "warn", "error"] },
+        "logFormat": { "enum": ["json", "text"] }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "properties": {
+        "existingSecret": { "type": "string" },
+        "webhookUrl": { "type": "string", "pattern": "^(https?://.+)?$" },
+        "smtpUser": { "type": "string" },
+        "smtpPassword": { "type": "string" }
+      }
+    },
+    "webhook": {
+      "type": "object",
+      "properties": {
+        "failurePolicy": { "enum": ["Ignore", "Fail"] },
+        "timeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "namespaces": {
+          "type": "object",
+          "properties": { "enabled": { "type": "boolean" } }
+        },
+        "applications": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "apiGroup": { "type": "string", "minLength": 1 },
+            "apiVersion": { "type": "string", "minLength": 1 },
+            "namespaceSelector": { "type": "object" }
+          }
+        }
+      }
+    },
+    "tls": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["certManager", "openshift", "manual"] },
+        "certManager": {
+          "type": "object",
+          "properties": {
+            "issuerRef": { "type": "object" },
+            "duration": { "type": "string" },
+            "renewBefore": { "type": "string" }
+          }
+        },
+        "existingSecret": { "type": "string" },
+        "caBundle": { "type": "string", "pattern": "^[A-Za-z0-9+/=]*$" }
+      }
+    },
+    "serviceAccount": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "boolean" },
+        "name": { "type": "string" },
+        "annotations": { "type": "object" }
+      }
+    },
+    "service": {
+      "type": "object",
+      "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 } }
+    },
+    "podAnnotations": { "type": "object" },
+    "podLabels": { "type": "object" },
+    "podSecurityContext": { "type": "object" },
+    "securityContext": { "type": "object" },
+    "resources": { "type": "object" },
+    "priorityClassName": { "type": "string" },
+    "nodeSelector": { "type": "object" },
+    "tolerations": { "type": "array" },
+    "affinity": { "type": "object" },
+    "topologySpreadConstraints": { "type": "array" },
+    "podDisruptionBudget": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "minAvailable": { "type": ["integer", "string"] }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "ingressFrom": { "type": "array" }
+      }
+    }
+  }
+}

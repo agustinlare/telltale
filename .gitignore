@@ -1,0 +1,21 @@
+# Build output (anchored: an unanchored "telltale" would also ignore cmd/telltale/)
+/telltale
+/bin/
+/dist/
+coverage.out
+
+# Never commit keys or certificates
+certs/
+*.key
+*.pem
+*.crt
+*.csr
+*.srl
+
+# Local, environment-specific manifests (legacy); use the Helm chart instead
+k8s/
+
+.env
+.DS_Store
+.vscode/
+.idea/
