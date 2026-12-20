@@ -43,5 +43,6 @@ section for it. Otherwise it runs the tests, then publishes `ghcr.io/agustinlare
 `oci://ghcr.io/agustinlare/charts/telltale`, and a GitHub release. Tags with a suffix
 (`v1.0.0-rc.1`) become pre-releases.
 
-After the very first release, make both GHCR packages (`telltale` and `charts/telltale`) public
-in their *Package settings*: GHCR creates them private.
+Packages published from this public repository inherit its visibility, so they are public
+without extra steps. If a package ever shows up as private (for example in a fork), change it in
+its *Package settings*, or `helm install` fails pulling the image.
