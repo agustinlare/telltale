@@ -2,7 +2,7 @@ apiVersion: v2
 name: telltale
 description: Validating admission webhook that notifies (email, Slack, Discord, Teams, webhook) who deleted Namespaces and Argo CD Applications, without ever blocking the deletion.
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "0.2.0"
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/agustinlare/telltale

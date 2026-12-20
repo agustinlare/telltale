@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
 ### Added
 - Helm chart (`charts/telltale`) with `values.schema.json`, cert-manager, OpenShift service CA
   or manual TLS, PodDisruptionBudget, NetworkPolicy and `existingSecret` support.

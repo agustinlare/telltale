@@ -31,6 +31,17 @@ Thanks for helping. Issues and pull requests are welcome.
 
 ## Releasing (maintainers)
 
-1. Move *Unreleased* entries in `CHANGELOG.md` to the new version.
-2. Bump `version` and `appVersion` in `charts/telltale/Chart.yaml`.
-3. Tag `vX.Y.Z` and push the image `ghcr.io/agustinlare/telltale:X.Y.Z`.
+One version number is used for the app, the image and the chart.
+
+1. Move *Unreleased* entries in `CHANGELOG.md` to a new `## [X.Y.Z] - YYYY-MM-DD` section.
+2. Set both `version` and `appVersion` in `charts/telltale/Chart.yaml` to `X.Y.Z`.
+3. Merge to `main`, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+The `Release` workflow refuses the tag if it does not match `Chart.yaml` or the CHANGELOG has no
+section for it. Otherwise it runs the tests, then publishes `ghcr.io/agustinlare/telltale:X.Y.Z`
+(plus `X.Y` and `latest`, for amd64 and arm64, with SBOM and provenance), the chart at
+`oci://ghcr.io/agustinlare/charts/telltale`, and a GitHub release. Tags with a suffix
+(`v1.0.0-rc.1`) become pre-releases.
+
+After the very first release, make both GHCR packages (`telltale` and `charts/telltale`) public
+in their *Package settings*: GHCR creates them private.

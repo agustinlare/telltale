@@ -63,15 +63,14 @@ kubectl create namespace telltale
 kubectl -n telltale create secret generic telltale-creds \
   --from-literal=WEBHOOK_URL='https://hooks.slack.com/services/...'
 
-git clone https://github.com/agustinlare/telltale && cd telltale
-helm upgrade --install telltale charts/telltale \
-  -n telltale \
+helm upgrade --install telltale oci://ghcr.io/agustinlare/charts/telltale \
+  --version 0.2.0 -n telltale \
   --set config.clusterName=prod-eu \
   --set config.transport=slack \
   --set secrets.existingSecret=telltale-creds
 ```
 
-Then delete a test namespace:
+From a clone, use `charts/telltale` instead of the OCI reference. Then delete a test namespace:
 
 ```bash
 kubectl create namespace telltale-smoke && kubectl delete namespace telltale-smoke
